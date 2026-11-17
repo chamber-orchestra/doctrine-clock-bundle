@@ -29,5 +29,5 @@
 - PRs should include: a brief summary, rationale, and test results (`composer test`), plus any relevant configuration notes.
 
 ## Configuration & Environment Notes
-- Target Symfony 8.0 and PHP 8.4 as defined in `composer.json`.
+- Target Symfony 8.2 and PHP 8.4 as defined in `composer.json`.
 - Avoid introducing dependencies that conflict with `symfony/symfony` (explicit conflict is declared).

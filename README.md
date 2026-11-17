@@ -16,7 +16,7 @@ Drop `#[CreateTimestamp]` / `#[UpdateTimestamp]` on any entity property (or use 
 ## Requirements
 
 - PHP 8.5+
-- Symfony 8.0
+- Symfony 8.2
 - Doctrine ORM 3.6+
 
 ## Installation
