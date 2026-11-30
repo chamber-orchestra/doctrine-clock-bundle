@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace ChamberOrchestra\DoctrineClockBundle\EventSubscriber;
 
 use ChamberOrchestra\DoctrineClockBundle\Mapping\Configuration\TimestampConfiguration;
+use ChamberOrchestra\DoctrineClockBundle\Util\RealClass;
 use ChamberOrchestra\MetadataBundle\EventSubscriber\AbstractDoctrineListener;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
-use Doctrine\Common\Util\ClassUtils;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
@@ -36,7 +36,7 @@ class TimestampSubscriber extends AbstractDoctrineListener
             return;
         }
 
-        $classMetadata = $em->getClassMetadata(ClassUtils::getClass($entity));
+        $classMetadata = $em->getClassMetadata(RealClass::of($entity));
         $now = new DatePoint();
 
         // On insert, only set timestamps that haven't been manually pre-populated
@@ -56,7 +56,7 @@ class TimestampSubscriber extends AbstractDoctrineListener
 
         $updateFields = $config->getUpdateFields();
         if ([] !== $updateFields) {
-            $classMetadata = $em->getClassMetadata(ClassUtils::getClass($entity));
+            $classMetadata = $em->getClassMetadata(RealClass::of($entity));
             // On update, always overwrite to reflect the latest modification time
             $this->setTimestampFields($classMetadata, $entity, $updateFields, new DatePoint(), onlyIfNull: false);
             $em->getUnitOfWork()->recomputeSingleEntityChangeSet($classMetadata, $entity);
