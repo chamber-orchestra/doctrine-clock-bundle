@@ -105,4 +105,11 @@ final class DateTimeImmutableTypeTest extends TestCase
 
         self::assertTrue($this->type->requiresSQLCommentHint($platform));
     }
+
+    public function testSecondsOnlyValueIsParsedWithoutFallback(): void
+    {
+        $value = $this->type->convertToPHPValue('2024-01-01 10:11:12', new PostgreSQLPlatform());
+
+        self::assertSame('2024-01-01 10:11:12.000000', $value->format('Y-m-d H:i:s.u'));
+    }
 }

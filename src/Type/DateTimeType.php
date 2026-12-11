@@ -47,7 +47,7 @@ class DateTimeType extends \Doctrine\DBAL\Types\DateTimeType
             throw ConversionException::conversionFailedInvalidType($value, $this->getName(), ['null', 'string', \DateTime::class]);
         }
 
-        $val = \DateTime::createFromFormat($this->getDateTimeFormatString(), $value);
+        $val = \DateTime::createFromFormat($this->getParseFormatString($value), $value);
         if (false === $val) {
             $val = \date_create($value);
         }

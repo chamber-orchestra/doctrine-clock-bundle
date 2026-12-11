@@ -24,4 +24,26 @@ final class ChamberOrchestraDoctrineClockExtensionTest extends TestCase
         self::assertTrue($container->getDefinition(TimestampSubscriber::class)->isAutoconfigured());
         self::assertTrue($container->getDefinition(TimestampDriver::class)->isAutoconfigured());
     }
+
+    public function testPrependsPrecisedDatePointType(): void
+    {
+        $container = new ContainerBuilder();
+        $container->registerExtension(new class extends \Symfony\Component\DependencyInjection\Extension\Extension {
+            public function load(array $configs, ContainerBuilder $container): void
+            {
+            }
+
+            public function getAlias(): string
+            {
+                return 'doctrine';
+            }
+        });
+
+        (new ChamberOrchestraDoctrineClockExtension())->prepend($container);
+
+        self::assertSame(
+            \ChamberOrchestra\DoctrineClockBundle\Type\PrecisedDatePointType::class,
+            $container->getExtensionConfig('doctrine')[0]['dbal']['types']['precised_date_point'],
+        );
+    }
 }

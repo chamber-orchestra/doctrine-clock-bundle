@@ -11,13 +11,22 @@ declare(strict_types=1);
 
 namespace ChamberOrchestra\DoctrineClockBundle\DependencyInjection;
 
+use ChamberOrchestra\DoctrineClockBundle\Type\PrecisedDatePointType;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
+use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
-final class ChamberOrchestraDoctrineClockExtension extends Extension
+final class ChamberOrchestraDoctrineClockExtension extends Extension implements PrependExtensionInterface
 {
+    public function prepend(ContainerBuilder $container): void
+    {
+        if ($container->hasExtension('doctrine')) {
+            $container->prependExtensionConfig('doctrine', ['dbal' => ['types' => [PrecisedDatePointType::NAME => PrecisedDatePointType::class]]]);
+        }
+    }
+
     public function load(array $configs, ContainerBuilder $container): void
     {
         $loader = new PhpFileLoader($container, new FileLocator(__DIR__.'/../Resources/config'));

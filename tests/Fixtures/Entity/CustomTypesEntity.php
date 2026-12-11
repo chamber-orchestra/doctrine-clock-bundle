@@ -15,10 +15,10 @@ class CustomTypesEntity
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
-    #[ORM\Column(type: 'datetime')]
+    #[ORM\Column(type: 'datetime', scale: 6)]
     private \DateTime $dateMutable;
 
-    #[ORM\Column(type: 'datetime_immutable')]
+    #[ORM\Column(type: 'datetime_immutable', scale: 6)]
     private \DateTimeImmutable $dateImmutable;
 
     #[ORM\Column(type: 'decimal', precision: 10, scale: 2)]

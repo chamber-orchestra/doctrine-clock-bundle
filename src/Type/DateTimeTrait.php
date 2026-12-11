@@ -25,6 +25,14 @@ trait DateTimeTrait
         return 'Y-m-d H:i:s.u';
     }
 
+    /**
+     * PostgreSQL omits the fraction when it is zero, so pick the format by the value instead of failing and retrying.
+     */
+    protected function getParseFormatString(string $value): string
+    {
+        return \str_contains($value, '.') ? $this->getDateTimeFormatString() : 'Y-m-d H:i:s';
+    }
+
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
         if (!$platform instanceof PostgreSQLPlatform) {

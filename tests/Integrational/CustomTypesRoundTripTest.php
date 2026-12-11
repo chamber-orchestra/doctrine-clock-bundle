@@ -25,6 +25,6 @@ final class CustomTypesRoundTripTest extends DoctrineTestCase
         self::assertInstanceOf(CustomTypesEntity::class, $reloaded);
         self::assertSame('2024-01-01 10:11:12.654321', $reloaded->getDateMutable()->format('Y-m-d H:i:s.u'));
         self::assertSame('2024-01-01 10:11:12.123456', $reloaded->getDateImmutable()->format('Y-m-d H:i:s.u'));
-        self::assertSame('10.5', $reloaded->getAmount());
+        self::assertEquals(10.5, (float) $reloaded->getAmount());
     }
 }

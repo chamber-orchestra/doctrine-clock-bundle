@@ -44,7 +44,7 @@ final class TestKernel extends Kernel
         ]);
         $container->extension('doctrine', [
             'dbal' => [
-                'url' => 'sqlite:///:memory:',
+                'url' => \getenv('CLOCK_TEST_DATABASE_URL') ?: 'sqlite:///:memory:',
                 'types' => [
                     'datetime' => DateTimeType::class,
                     'datetime_immutable' => DateTimeImmutableType::class,
@@ -70,5 +70,11 @@ final class TestKernel extends Kernel
     public function getProjectDir(): string
     {
         return \dirname(__DIR__, 2);
+    }
+
+    public function getCacheDir(): string
+    {
+        // the database URL is compiled into the container, so keep one cache per URL
+        return parent::getCacheDir().'/'.\md5((string) \getenv('CLOCK_TEST_DATABASE_URL'));
     }
 }

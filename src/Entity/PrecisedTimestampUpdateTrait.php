@@ -12,15 +12,15 @@ declare(strict_types=1);
 namespace ChamberOrchestra\DoctrineClockBundle\Entity;
 
 use ChamberOrchestra\DoctrineClockBundle\Mapping\Attribute\UpdateTimestamp;
+use ChamberOrchestra\DoctrineClockBundle\Type\PrecisedDatePointType;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Bridge\Doctrine\Types\DatePointType;
 use Symfony\Component\Clock\DatePoint;
 
 #[ORM\MappedSuperclass]
 trait PrecisedTimestampUpdateTrait
 {
     #[UpdateTimestamp]
-    #[ORM\Column(type: DatePointType::NAME, scale: 6, nullable: false)]
+    #[ORM\Column(type: PrecisedDatePointType::NAME, scale: 6, nullable: false)]
     protected DatePoint $updatedDatetime;
 
     public function getUpdatedDatetime(): DatePoint
