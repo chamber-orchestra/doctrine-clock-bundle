@@ -128,8 +128,22 @@ ALTER TABLE my_table
     ALTER COLUMN updated_datetime TYPE TIMESTAMP(6) WITHOUT TIME ZONE;
 ```
 
-Known limit: DBAL introspects `TIMESTAMP(6)` as a scale-0 `datetime_immutable`, so `doctrine:schema:update` /
-`migrations:diff` keep proposing `ALTER ... TYPE TIMESTAMP(6)` for these columns; drop those statements from generated migrations.
+**Schema diff noise (opt-in fix).** DBAL introspects every PostgreSQL `TIMESTAMP(n)` as a scale-0 `datetime_immutable`
+(`PostgreSQLSchemaManager` never reads the fractional precision), and the schema comparator compares column declarations,
+so by default `doctrine:schema:update` / `migrations:diff` keep proposing `ALTER ... TYPE TIMESTAMP(6)` for every
+`precised_date_point` column and for `datetime*` columns with `scale` 1-6. A type or type-mapping registration cannot fix
+this because the precision is lost before the types are consulted. Enable the bundled schema manager factory instead:
+
+```yaml
+doctrine:
+    dbal:
+        schema_manager_factory: ChamberOrchestra\DoctrineClockBundle\Schema\PrecisionAwareSchemaManagerFactory
+```
+
+It reads the precision from the catalogue type and reports `TIMESTAMP(1..6) WITHOUT TIME ZONE` columns as
+`precised_date_point` with that scale. Genuine drift is still reported (a column still at `TIMESTAMP(0)` produces the
+`ALTER`, see `SchemaValidationTest`). Do not enable it if you already set your own `schema_manager_factory`; without it
+the old behaviour remains and the spurious `ALTER ... TYPE TIMESTAMP(6)` statements must be removed from generated migrations by hand.
 
 The optional `datetime` / `datetime_immutable` overrides now parse seconds-only values (as PostgreSQL returns them)
 directly instead of through an exception fallback.

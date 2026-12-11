@@ -30,7 +30,11 @@ final class PrecisedDatePointType extends Type
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
         if ($platform instanceof PostgreSQLPlatform) {
-            return 'TIMESTAMP(6) WITHOUT TIME ZONE';
+            // DBAL defaults scale to 0, so 0 means unspecified and keeps the 6 digits; a smaller scale is only set by schema introspection (PrecisionAwareSchemaManagerFactory)
+            $scale = $column['scale'] ?? 0;
+            \assert(\is_int($scale));
+
+            return 'TIMESTAMP('.(0 < $scale ? $scale : 6).') WITHOUT TIME ZONE';
         }
 
         return $platform->getDateTimeTypeDeclarationSQL($column);

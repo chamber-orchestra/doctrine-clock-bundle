@@ -15,11 +15,20 @@ final class SchemaValidationTest extends DoctrineTestCase
 
         $sql = $tool->getUpdateSchemaSql($metadata);
 
-        if ($this->entityManager->getConnection()->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform) {
-            // DBAL introspects TIMESTAMP(6) as a scale-0 datetime_immutable, so these columns always show up as a diff
-            $sql = \array_values(\array_filter($sql, static fn (string $q): bool => !\str_ends_with($q, ' TYPE TIMESTAMP(6) WITHOUT TIME ZONE')));
+        self::assertSame([], $sql);
+    }
+
+    public function testRealPrecisionDriftIsStillReported(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        if (!$connection->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform) {
+            self::markTestSkipped('PostgreSQL only.');
         }
 
-        self::assertSame([], $sql);
+        // a column created by the old TIMESTAMP(0) migration must still produce the ALTER, not be masked
+        $connection->executeStatement('ALTER TABLE precised_timestamped_entities ALTER createdDatetime TYPE TIMESTAMP(0) WITHOUT TIME ZONE');
+        $sql = (new SchemaTool($this->entityManager))->getUpdateSchemaSql($this->entityManager->getMetadataFactory()->getAllMetadata());
+
+        self::assertSame(['ALTER TABLE precised_timestamped_entities ALTER createdDatetime TYPE TIMESTAMP(6) WITHOUT TIME ZONE'], $sql);
     }
 }

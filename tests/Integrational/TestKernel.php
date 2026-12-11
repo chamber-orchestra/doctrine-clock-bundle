@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Tests\Integrational;
 
 use ChamberOrchestra\DoctrineClockBundle\ChamberOrchestraDoctrineClockBundle;
+use ChamberOrchestra\DoctrineClockBundle\Schema\PrecisionAwareSchemaManagerFactory;
 use ChamberOrchestra\DoctrineClockBundle\Type\DateTimeImmutableType;
 use ChamberOrchestra\DoctrineClockBundle\Type\DateTimeType;
 use ChamberOrchestra\DoctrineClockBundle\Type\DecimalType;
@@ -45,6 +46,7 @@ final class TestKernel extends Kernel
         $container->extension('doctrine', [
             'dbal' => [
                 'url' => \getenv('CLOCK_TEST_DATABASE_URL') ?: 'sqlite:///:memory:',
+                'schema_manager_factory' => PrecisionAwareSchemaManagerFactory::class,
                 'types' => [
                     'datetime' => DateTimeType::class,
                     'datetime_immutable' => DateTimeImmutableType::class,
