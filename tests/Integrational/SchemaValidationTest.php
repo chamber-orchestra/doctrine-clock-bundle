@@ -31,4 +31,18 @@ final class SchemaValidationTest extends DoctrineTestCase
 
         self::assertSame(['ALTER TABLE precised_timestamped_entities ALTER createdDatetime TYPE TIMESTAMP(6) WITHOUT TIME ZONE'], $sql);
     }
+
+    public function testPlainTimestampColumnIsNotTouchedByThePrecisionAwareFactory(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        if (!$connection->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform) {
+            self::markTestSkipped('PostgreSQL only.');
+        }
+
+        // timestamped_entities maps datetime_immutable (declared TIMESTAMP(0)); DBAL ignored the precision of such columns
+        $connection->executeStatement('ALTER TABLE timestamped_entities ALTER createdDatetime TYPE TIMESTAMP(6) WITHOUT TIME ZONE');
+        $sql = (new SchemaTool($this->entityManager))->getUpdateSchemaSql($this->entityManager->getMetadataFactory()->getAllMetadata());
+
+        self::assertSame([], $sql);
+    }
 }

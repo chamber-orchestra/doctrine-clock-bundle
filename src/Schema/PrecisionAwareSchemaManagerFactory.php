@@ -13,17 +13,23 @@ namespace ChamberOrchestra\DoctrineClockBundle\Schema;
 
 use ChamberOrchestra\DoctrineClockBundle\Type\PrecisedDatePointType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\PostgreSQL\Comparator;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
 use Doctrine\DBAL\Schema\Column;
+use Doctrine\DBAL\Schema\ComparatorConfig;
 use Doctrine\DBAL\Schema\PostgreSQLSchemaManager;
 use Doctrine\DBAL\Schema\SchemaManagerFactory;
+use Doctrine\DBAL\Schema\Table;
+use Doctrine\DBAL\Schema\TableDiff;
 use Doctrine\DBAL\Types\Type;
 
 /**
  * Opt-in (doctrine.dbal.connections.*.schema_manager_factory). DBAL introspects every PostgreSQL TIMESTAMP(n)
  * as a scale-0 datetime_immutable, so TIMESTAMP(1..6) columns always show up in schema diffs. This factory
  * reads the fractional precision from the catalogue type and reports such columns as precised_date_point.
+ * Introspection cannot see the mapping, so the comparator then ignores the precision of a column whose mapped
+ * type is not precised_date_point (as DBAL always did): a plain TIMESTAMP(0)-mapped column is never narrowed.
  */
 final class PrecisionAwareSchemaManagerFactory implements SchemaManagerFactory
 {
@@ -38,6 +44,31 @@ final class PrecisionAwareSchemaManagerFactory implements SchemaManagerFactory
         }
 
         return new class($connection, $platform) extends PostgreSQLSchemaManager {
+            public function createComparator(/* ComparatorConfig $config = new ComparatorConfig() */): Comparator
+            {
+                $config = \func_num_args() > 0 ? \func_get_arg(0) : new ComparatorConfig();
+                \assert($config instanceof ComparatorConfig);
+
+                return new class($this->platform, $config) extends Comparator {
+                    public function compareTables(Table $oldTable, Table $newTable): TableDiff
+                    {
+                        $oldTable = clone $oldTable;
+                        foreach ($oldTable->getColumns() as $column) {
+                            $name = $column->getName();
+                            if ($column->getType() instanceof PrecisedDatePointType
+                                && $newTable->hasColumn($name)
+                                && !$newTable->getColumn($name)->getType() instanceof PrecisedDatePointType) {
+                                $mapped = $newTable->getColumn($name);
+                                $column->setType($mapped->getType());
+                                $column->setScale($mapped->getScale());
+                            }
+                        }
+
+                        return parent::compareTables($oldTable, $newTable);
+                    }
+                };
+            }
+
             protected function _getPortableTableColumnDefinition(array $tableColumn): Column
             {
                 $column = parent::_getPortableTableColumnDefinition($tableColumn);

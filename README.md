@@ -141,9 +141,17 @@ doctrine:
 ```
 
 It reads the precision from the catalogue type and reports `TIMESTAMP(1..6) WITHOUT TIME ZONE` columns as
-`precised_date_point` with that scale. Genuine drift is still reported (a column still at `TIMESTAMP(0)` produces the
+`precised_date_point` with that scale. A column whose mapped type is not `precised_date_point` (for example a plain
+`datetime_immutable` over a `TIMESTAMP(6)` column) is not affected: its precision is ignored as DBAL always did, so no
+`ALTER ... TYPE TIMESTAMP(0)` narrowing is generated (`SchemaValidationTest`). Genuine drift is still reported (a column still at `TIMESTAMP(0)` produces the
 `ALTER`, see `SchemaValidationTest`). Do not enable it if you already set your own `schema_manager_factory`; without it
 the old behaviour remains and the spurious `ALTER ... TYPE TIMESTAMP(6)` statements must be removed from generated migrations by hand.
+
+**Upgrade note: `scale` is now honoured.** On PostgreSQL `precised_date_point` used to always declare `TIMESTAMP(6)`;
+it now declares `TIMESTAMP(<scale>)` for `scale` 1-5 as well (`0`, the DBAL default, still means 6). A mapping with
+`scale: 3` over a table created earlier as `TIMESTAMP(6)` therefore makes `schema:update` / `migrations:diff` propose
+`ALTER ... TYPE TIMESTAMP(3)`, which rounds the stored microseconds (values are still written with `.u`). Review such
+statements, or change the mapping to `scale: 6` to keep the existing column.
 
 The optional `datetime` / `datetime_immutable` overrides now parse seconds-only values (as PostgreSQL returns them)
 directly instead of through an exception fallback.
