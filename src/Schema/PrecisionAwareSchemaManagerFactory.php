@@ -22,6 +22,8 @@ use Doctrine\DBAL\Schema\PostgreSQLSchemaManager;
 use Doctrine\DBAL\Schema\SchemaManagerFactory;
 use Doctrine\DBAL\Schema\Table;
 use Doctrine\DBAL\Schema\TableDiff;
+use Doctrine\DBAL\Types\DateTimeImmutableType;
+use Doctrine\DBAL\Types\DateTimeType;
 use Doctrine\DBAL\Types\Type;
 
 /**
@@ -29,7 +31,7 @@ use Doctrine\DBAL\Types\Type;
  * as a scale-0 datetime_immutable, so TIMESTAMP(1..6) columns always show up in schema diffs. This factory
  * reads the fractional precision from the catalogue type and reports such columns as precised_date_point.
  * Introspection cannot see the mapping, so the comparator then ignores the precision of a column whose mapped
- * type is not precised_date_point (as DBAL always did): a plain TIMESTAMP(0)-mapped column is never narrowed.
+ * type is a plain datetime(_immutable) (any other mapped type stays a real diff) (as DBAL always did): a plain TIMESTAMP(0)-mapped column is never narrowed.
  */
 final class PrecisionAwareSchemaManagerFactory implements SchemaManagerFactory
 {
@@ -57,7 +59,7 @@ final class PrecisionAwareSchemaManagerFactory implements SchemaManagerFactory
                             $name = $column->getName();
                             if ($column->getType() instanceof PrecisedDatePointType
                                 && $newTable->hasColumn($name)
-                                && !$newTable->getColumn($name)->getType() instanceof PrecisedDatePointType) {
+                                && self::isPlainDateTime($newTable->getColumn($name)->getType())) {
                                 $mapped = $newTable->getColumn($name);
                                 $column->setType($mapped->getType());
                                 $column->setScale($mapped->getScale());
@@ -65,6 +67,12 @@ final class PrecisionAwareSchemaManagerFactory implements SchemaManagerFactory
                         }
 
                         return parent::compareTables($oldTable, $newTable);
+                    }
+
+                    // only datetime mappings (DBAL datetime, datetime_immutable and subclasses) ignore precision; text, int, date, timestamptz etc. are real changes
+                    private static function isPlainDateTime(Type $type): bool
+                    {
+                        return $type instanceof DateTimeType || $type instanceof DateTimeImmutableType;
                     }
                 };
             }

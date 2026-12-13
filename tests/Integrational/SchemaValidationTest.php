@@ -45,4 +45,22 @@ final class SchemaValidationTest extends DoctrineTestCase
 
         self::assertSame([], $sql);
     }
+
+    public function testRealTypeChangeOfPrecisedColumnIsNotMasked(): void
+    {
+        $connection = $this->entityManager->getConnection();
+        if (!$connection->getDatabasePlatform() instanceof \Doctrine\DBAL\Platforms\PostgreSQLPlatform) {
+            self::markTestSkipped('PostgreSQL only.');
+        }
+
+        // real TIMESTAMP(6) column in the database vs a mapping that now says text
+        $manager = $connection->createSchemaManager();
+        $old = $manager->introspectTable('precised_timestamped_entities');
+        $new = new \Doctrine\DBAL\Schema\Table('precised_timestamped_entities');
+        $new->addColumn('createdDatetime', 'text');
+        $diff = $manager->createComparator()->compareTables($old, $new);
+
+        self::assertFalse($diff->isEmpty());
+        self::assertStringContainsString('createdDatetime', \implode(';', $connection->getDatabasePlatform()->getAlterTableSQL($diff)));
+    }
 }
