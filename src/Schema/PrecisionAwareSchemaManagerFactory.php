@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace ChamberOrchestra\DoctrineClockBundle\Schema;
 
+use ChamberOrchestra\DoctrineClockBundle\Type\DateTimeType as ClockDateTimeType;
 use ChamberOrchestra\DoctrineClockBundle\Type\PrecisedDatePointType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\PostgreSQL\Comparator;
@@ -72,7 +73,7 @@ final class PrecisionAwareSchemaManagerFactory implements SchemaManagerFactory
                     // only datetime mappings (DBAL datetime, datetime_immutable and subclasses) ignore precision; text, int, date, timestamptz etc. are real changes
                     private static function isPlainDateTime(Type $type): bool
                     {
-                        return $type instanceof DateTimeType || $type instanceof DateTimeImmutableType;
+                        return $type instanceof DateTimeType || $type instanceof DateTimeImmutableType || $type instanceof ClockDateTimeType; // the bundle's own mutable type no longer extends the one of DBAL
                     }
                 };
             }

@@ -13,9 +13,14 @@ namespace ChamberOrchestra\DoctrineClockBundle\Type;
 
 use ChamberOrchestra\DoctrineClockBundle\Type\Exception\ConversionException;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 
-class DateTimeType extends \Doctrine\DBAL\Types\DateTimeType
+/**
+ * The mutable `datetime` type. It extends `Type` itself, not `Doctrine\DBAL\Types\DateTimeType` (deprecated since DBAL 4.x in favour of the immutable one): the column
+ * declaration, the format and the conversions are this bundle's own (`DateTimeTrait`).
+ */
+class DateTimeType extends Type
 {
     use DateTimeTrait;
 
