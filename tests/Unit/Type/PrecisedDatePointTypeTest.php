@@ -26,6 +26,30 @@ final class PrecisedDatePointTypeTest extends TestCase
         self::assertSame('TIMESTAMP(6) WITHOUT TIME ZONE', $this->type->getSQLDeclaration([], $this->platform));
     }
 
+    public function testPostgreSqlScaleUsesSixByDefaultAndPreservesValidPrecision(): void
+    {
+        foreach ([0 => 6, 1 => 1, 3 => 3, 6 => 6] as $scale => $precision) {
+            self::assertSame('TIMESTAMP('.$precision.') WITHOUT TIME ZONE', $this->type->getSQLDeclaration(['scale' => $scale], $this->platform));
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\TestWith([-1])]
+    #[\PHPUnit\Framework\Attributes\TestWith([7])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['3'])]
+    public function testPostgreSqlRejectsInvalidScale(int|string $scale): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('scale');
+        $this->type->getSQLDeclaration(['scale' => $scale], $this->platform);
+    }
+
+    public function testOtherPlatformsKeepTheirNativeDateTimeDeclaration(): void
+    {
+        $platform = new \Doctrine\DBAL\Platforms\SQLitePlatform();
+        $column = ['scale' => 7];
+        self::assertSame($platform->getDateTimeTypeDeclarationSQL($column), $this->type->getSQLDeclaration($column, $platform));
+    }
+
     public function testToDatabaseKeepsMicroseconds(): void
     {
         self::assertSame('2024-01-01 10:11:12.123456', $this->type->convertToDatabaseValue(new DatePoint('2024-01-01 10:11:12.123456'), $this->platform));

@@ -148,7 +148,7 @@ It reads the precision from the catalogue type and reports `TIMESTAMP(1..6) WITH
 the old behaviour remains and the spurious `ALTER ... TYPE TIMESTAMP(6)` statements must be removed from generated migrations by hand.
 
 **Upgrade note: `scale` is now honoured.** On PostgreSQL `precised_date_point` used to always declare `TIMESTAMP(6)`;
-it now declares `TIMESTAMP(<scale>)` for `scale` 1-5 as well (`0`, the DBAL default, still means 6). A mapping with
+it now accepts integer scales 0–6 and rejects invalid precision before generating SQL. The DBAL default of 0 still means 6. A mapping with
 `scale: 3` over a table created earlier as `TIMESTAMP(6)` therefore makes `schema:update` / `migrations:diff` propose
 `ALTER ... TYPE TIMESTAMP(3)`, which rounds the stored microseconds (values are still written with `.u`). Review such
 statements, or change the mapping to `scale: 6` to keep the existing column.

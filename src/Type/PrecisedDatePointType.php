@@ -30,9 +30,11 @@ final class PrecisedDatePointType extends Type
     public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
     {
         if ($platform instanceof PostgreSQLPlatform) {
-            // DBAL defaults scale to 0, so 0 means unspecified and keeps the 6 digits; a smaller scale is only set by schema introspection (PrecisionAwareSchemaManagerFactory)
+            // DBAL defaults scale to 0. Keep microseconds when no precision is specified.
             $scale = $column['scale'] ?? 0;
-            \assert(\is_int($scale));
+            if (!\is_int($scale) || $scale < 0 || $scale > 6) {
+                throw new \InvalidArgumentException(\sprintf('PostgreSQL TIMESTAMP scale must be an integer between 0 and 6, %s given.', \var_export($scale, true)));
+            }
 
             return 'TIMESTAMP('.(0 < $scale ? $scale : 6).') WITHOUT TIME ZONE';
         }
