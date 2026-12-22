@@ -113,6 +113,8 @@ doctrine:
             decimal: ChamberOrchestra\DoctrineClockBundle\Type\DecimalType
 ```
 
+The immutable types hydrate database timestamps directly into `DatePoint`. The `datetime_immutable` override also accepts ISO 8601 timestamps with an offset. A timestamp containing a NUL byte raises a DBAL `ConversionException` in the mutable and immutable types.
+
 ## Microsecond precision (`precised_date_point`)
 
 Symfony's `date_point` type is final and stores whole seconds even with `scale: 6`. The bundle therefore registers

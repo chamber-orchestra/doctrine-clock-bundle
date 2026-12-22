@@ -70,11 +70,10 @@ final class PrecisedDatePointType extends Type
         }
 
         // PostgreSQL drops a zero fraction and trailing zeros, so the format depends on the value.
-        $dateTime = \DateTimeImmutable::createFromFormat(\str_contains($value, '.') ? self::FORMAT : 'Y-m-d H:i:s', $value);
-        if (false === $dateTime) {
+        try {
+            return DatePoint::createFromFormat(\str_contains($value, '.') ? self::FORMAT : 'Y-m-d H:i:s', $value);
+        } catch (\DateMalformedStringException|\ValueError) {
             throw ConversionException::conversionFailedFormat($value, self::NAME, self::FORMAT);
         }
-
-        return DatePoint::createFromInterface($dateTime);
     }
 }

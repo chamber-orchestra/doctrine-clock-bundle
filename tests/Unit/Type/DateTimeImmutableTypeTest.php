@@ -20,6 +20,12 @@ final class DateTimeImmutableTypeTest extends TestCase
         $this->type = new DateTimeImmutableType();
     }
 
+    public function testNullByteInTimestampRaisesTheDbalConversionException(): void
+    {
+        $this->expectException(ConversionException::class);
+        $this->type->convertToPHPValue("2026-12-22 12:34:56\0", new PostgreSQLPlatform());
+    }
+
     public function testGetName(): void
     {
         self::assertSame(Types::DATETIME_IMMUTABLE, $this->type->getName());
@@ -71,6 +77,19 @@ final class DateTimeImmutableTypeTest extends TestCase
 
         self::assertInstanceOf(DatePoint::class, $value);
         self::assertSame('2024-01-01 10:11:12.000000', $value->format('Y-m-d H:i:s.u'));
+    }
+
+    public function testIsoInputPreservesOffsetAndMicroseconds(): void
+    {
+        $value = $this->type->convertToPHPValue('2026-10-25T02:15:07.345+02:00', new PostgreSQLPlatform());
+
+        self::assertSame('2026-10-25T02:15:07.345000+02:00', $value->format('Y-m-d\TH:i:s.uP'));
+    }
+
+    public function testIsoFallbackRejectsNullBytes(): void
+    {
+        $this->expectException(ConversionException::class);
+        $this->type->convertToPHPValue("2026-10-25T02:15:07\0Z", new PostgreSQLPlatform());
     }
 
     public function testConvertToPHPValueFallsBackToGenericParsing(): void

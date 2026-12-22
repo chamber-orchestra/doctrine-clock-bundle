@@ -48,13 +48,19 @@ class DateTimeImmutableType extends \Doctrine\DBAL\Types\DateTimeImmutableType
             throw ConversionException::conversionFailedInvalidType($value, $this->getName(), ['null', 'string', DatePoint::class]);
         }
 
-        $dateTime = \DateTimeImmutable::createFromFormat($this->getParseFormatString($value), $value);
-        if (false !== $dateTime) {
-            return DatePoint::createFromInterface($dateTime);
+        // ISO timestamps cannot match the default database format. Avoid
+        // throwing on this supported input, but honour custom format overrides.
+        if (self::class !== static::class || 'T' !== ($value[10] ?? null)) {
+            try {
+                return DatePoint::createFromFormat($this->getParseFormatString($value), $value);
+            } catch (\DateMalformedStringException) {
+                // Fall through to the generic parser.
+            } catch (\ValueError) {
+                throw ConversionException::conversionFailedFormat($value, $this->getName(), $this->getDateTimeFormatString());
+            }
         }
 
-        // Fall back to generic date parsing
-        $dateTime = \date_create_immutable($value);
+        $dateTime = \str_contains($value, "\0") ? false : \date_create_immutable($value);
         if (false === $dateTime) {
             throw ConversionException::conversionFailedFormat($value, $this->getName(), $this->getDateTimeFormatString());
         }

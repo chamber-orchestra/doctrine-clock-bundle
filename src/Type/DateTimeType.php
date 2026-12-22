@@ -52,7 +52,11 @@ class DateTimeType extends Type
             throw ConversionException::conversionFailedInvalidType($value, $this->getName(), ['null', 'string', \DateTime::class]);
         }
 
-        $val = \DateTime::createFromFormat($this->getParseFormatString($value), $value);
+        try {
+            $val = \DateTime::createFromFormat($this->getParseFormatString($value), $value);
+        } catch (\ValueError) {
+            throw ConversionException::conversionFailedFormat($value, $this->getName(), $this->getDateTimeFormatString());
+        }
         if (false === $val) {
             $val = \date_create($value);
         }

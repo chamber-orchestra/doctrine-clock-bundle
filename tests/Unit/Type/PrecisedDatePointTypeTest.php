@@ -21,6 +21,12 @@ final class PrecisedDatePointTypeTest extends TestCase
         $this->platform = new PostgreSQLPlatform();
     }
 
+    public function testNullByteInTimestampRaisesTheDbalConversionException(): void
+    {
+        $this->expectException(ConversionException::class);
+        $this->type->convertToPHPValue("2026-12-22 12:34:56\0", new PostgreSQLPlatform());
+    }
+
     public function testDeclaration(): void
     {
         self::assertSame('TIMESTAMP(6) WITHOUT TIME ZONE', $this->type->getSQLDeclaration([], $this->platform));

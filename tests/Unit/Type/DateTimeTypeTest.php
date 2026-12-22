@@ -19,6 +19,12 @@ final class DateTimeTypeTest extends TestCase
         $this->type = new DateTimeType();
     }
 
+    public function testNullByteInTimestampRaisesTheDbalConversionException(): void
+    {
+        $this->expectException(ConversionException::class);
+        $this->type->convertToPHPValue("2026-12-22 12:34:56\0", new PostgreSQLPlatform());
+    }
+
     public function testGetName(): void
     {
         self::assertSame(Types::DATETIME_MUTABLE, $this->type->getName());
