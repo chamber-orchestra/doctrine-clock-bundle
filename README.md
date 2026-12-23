@@ -13,6 +13,12 @@ A Symfony bundle that automatically manages `createdDatetime` and `updatedDateti
 
 Drop `#[CreateTimestamp]` / `#[UpdateTimestamp]` on any entity property (or use the provided traits) and the bundle handles the rest -- no interfaces, no manual event wiring.
 
+## 8.2.4 — PostgreSQL timestamps
+
+The `precised_date_point` type hydrates Symfony `DatePoint` values directly. Use an integer scale from 1 to 6. An omitted or zero scale keeps six fractional digits. Other scales now fail during SQL declaration.
+
+[Changes since v8.2.3](https://github.com/chamber-orchestra/doctrine-clock-bundle/compare/v8.2.3...v8.2.4)
+
 ## Requirements
 
 - PHP 8.5+
